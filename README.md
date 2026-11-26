@@ -17,16 +17,14 @@ Times Tables is the CP3406 Assessment 3 education app in the AlexEduApp Android 
 | Settings | Switch between Starter (factors 2–5) and Challenge (3–12). This preference applies to the next round and persists across launches. |
 | Your progress | See saved rounds, total correct answers, and scores by round and difficulty. Clear saved scores using the confirmation dialog. |
 
-Settings also links to the bundled image and the original Room database demo. The demo accepts made-up nicknames and stores them separately from assessed practice scores.
-
-The reading activity has an offline worked example and an optional **Load online reading** button. When requested, it retrieves a short multiplication extract from the [Simple English Wikipedia article](https://simple.wikipedia.org/wiki/Multiplication) using the [MediaWiki TextExtracts API](https://www.mediawiki.org/wiki/Extension:TextExtracts#API). The in-app attribution links to the article and its licence. If the request fails, the worked example remains available and the learner can retry.
+The reading activity has an offline worked example illustrated by the original `app/src/main/assets/lessons/three-baskets.png` image. It also offers an optional **Load online reading** button. When requested, it retrieves a short multiplication extract from the [Simple English Wikipedia article](https://simple.wikipedia.org/wiki/Multiplication) using the [MediaWiki TextExtracts API](https://www.mediawiki.org/wiki/Extension:TextExtracts#API). The in-app attribution links to the article and its licence. If the request fails, the worked example remains available and the learner can retry.
 
 ## Implementation
 
 - Kotlin, Material 3 and Jetpack Compose render the screens. Navigation Compose maps the home, settings, practice, result, progress, and reading destinations.
 - `PracticeRound` handles question generation and scoring independently of Android. The practice screen saves the question seed, selected answer, and prior answers so the round survives recreation.
 - `ProgressViewModel` and `ReadingViewModel` receive their repositories through ViewModel factories. The Compose screens collect their flows with lifecycle awareness.
-- Room stores practice attempts on the device. The migration from schema 1 to 2 adds `practice_attempts` and preserves the earlier demo's `users` table. A round ID prevents duplicate saves. SharedPreferences stores the difficulty.
+- Room stores practice attempts on the device. The migration from schema 1 to 2 adds `practice_attempts` and preserves the legacy `users` table. A round ID prevents duplicate saves. SharedPreferences stores the difficulty.
 - The reading repository uses a fixed HTTPS endpoint with timeouts. No learner identity, answers, or scores are included in requests. The provider receives ordinary connection information such as the device's public IP address.
 
 ## Design choices
@@ -46,10 +44,10 @@ From the root on Windows, with the Android Studio JDK available:
 
 Unit tests cover question validity, deterministic rounds, scoring, and repository data handling. Device tests cover Compose feedback and state restoration, preserving existing Room records during migration, avoiding duplicate saves, and reopening the database to verify persistence.
 
-For a manual demo:
+To verify the app manually:
 
 1. Set **Challenge**, return home, start practice, and finish a five-question round.
-2. Choose **Save score**, then **View progress**. Force-stop and reopen the app, then check the difficulty and score again.
+2. Choose **Save score**, then **View progress**. Force-stop and reopen the app, then use **View saved progress** on the home screen to check the score.
 3. Open **Learn about multiplication** and choose **Load online reading**. Repeat with networking off to check the offline example and retry message.
 4. Clear saved scores and check that the progress screen returns to its empty state.
 

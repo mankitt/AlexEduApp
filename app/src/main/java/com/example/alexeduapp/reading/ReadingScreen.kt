@@ -1,6 +1,9 @@
 package com.example.alexeduapp.reading
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,12 +25,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.alexeduapp.utils.rememberAssetImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingScreen(model: ReadingViewModel, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val appleGroups = rememberAssetImage("lessons/three-baskets.png")
 
     Scaffold(topBar = { LearningTopBar("Multiplication reading", onBack) }) { padding ->
         Column(
@@ -35,7 +40,14 @@ fun ReadingScreen(model: ReadingViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Think in equal groups", style = MaterialTheme.typography.headlineSmall)
-            Text("If you have 3 bags with 4 apples in each, add 4 + 4 + 4. That's 12 apples, or 3 × 4.")
+            appleGroups?.let { artwork ->
+                Image(
+                    bitmap = artwork,
+                    contentDescription = "Three baskets with four apples in each",
+                    modifier = Modifier.fillMaxWidth().aspectRatio(3f)
+                )
+            }
+            Text("If you have 3 baskets with 4 apples in each, add 4 + 4 + 4. That's 12 apples, or 3 × 4.")
             Text("For extra reading, you can connect to Simple English Wikipedia. The app sends no scores or answers.")
             when (val reading = state) {
                 ReadingViewModel.State.Ready -> Button(onClick = model::load) { Text("Load online reading") }
