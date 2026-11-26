@@ -44,6 +44,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.alexeduapp.database.AppDatabase
+import com.example.alexeduapp.practice.Difficulty
+import com.example.alexeduapp.practice.PracticeScreen
 import com.example.alexeduapp.ui.theme.AlexEduAppTheme
 import com.example.alexeduapp.utils.rememberAssetImage
 import com.example.alexeduapp.viewModel.AppViewModel
@@ -74,6 +76,13 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
         composable(route = "setting") { SettingScreen(navController) }
         //define the game route
         composable(route = "game") { GameScreen(currentContext, navController) }
+        composable(route = "practice/{difficulty}") { entry ->
+            val difficulty = Difficulty.valueOf(requireNotNull(entry.arguments?.getString("difficulty")))
+            PracticeScreen(difficulty, onFinish = { score -> navController.navigate("result/$score") })
+        }
+        composable(route = "result/{score}") { entry ->
+            RoundResultScreen(requireNotNull(entry.arguments?.getString("score")), navController)
+        }
         //define the score route
         composable(route = "score") { ScoreScreen(navController) }
         //define the TestDB route
@@ -84,7 +93,7 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
 @Composable
 fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifier) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Landing Screen") }) }
+        topBar = { TopAppBar(title = { Text("Times Tables") }) }
     ) { innerPadding ->
         Column(
             modifier
@@ -92,8 +101,10 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
+            Text("Practise multiplication in five-question rounds.", style = MaterialTheme.typography.headlineSmall)
+            Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = { navController.navigate("setting") }) {
-                Text("Go to Setting")
+                Text("Choose difficulty")
             }
             Spacer(modifier = Modifier.height(8.dp))
             Button(onClick = { navController.navigate("testDB") }) {
@@ -106,7 +117,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
 @Composable
 fun SettingScreen(navController: NavController, modifier: Modifier = Modifier) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Setting Screen") }) }
+        topBar = { TopAppBar(title = { Text("Difficulty") }) }
     ) { innerPadding ->
         Column(
             modifier
@@ -114,8 +125,11 @@ fun SettingScreen(navController: NavController, modifier: Modifier = Modifier) {
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            Button(onClick = { navController.navigate("game") }) {
-                Text("Go to Game")
+            Text("Choose a difficulty for this round.")
+            Difficulty.entries.forEach { difficulty ->
+                Button(onClick = { navController.navigate("practice/${difficulty.name}") }) {
+                    Text("${difficulty.label} (${difficulty.factors.first}–${difficulty.factors.last})")
+                }
             }
         }
     }
@@ -165,6 +179,17 @@ fun GameScreen(currentContext: Context, navController: NavHostController, imageP
             Button(onClick = { navController.navigate("score") }) {
                 Text("Go to Score")
             }
+        }
+    }
+}
+
+@Composable
+fun RoundResultScreen(score: String, navController: NavController) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Round complete") }) }) { padding ->
+        Column(Modifier.padding(padding).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("$score out of ${com.example.alexeduapp.practice.PracticeRound.QUESTION_COUNT} correct",
+                style = MaterialTheme.typography.headlineMedium)
+            Button(onClick = { navController.popBackStack("landing", inclusive = false) }) { Text("Back to home") }
         }
     }
 }
