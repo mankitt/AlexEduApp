@@ -13,10 +13,8 @@ class ProgressViewModel(private val repository: PracticeRepository) : ViewModel(
     private val operation = MutableStateFlow(Operation.IDLE)
     val status = operation.asStateFlow()
 
-    fun save(id: String, difficulty: Difficulty, correct: Int) {
-        if (operation.value == Operation.DONE) return
+    fun save(id: String, difficulty: Difficulty, correct: Int) =
         runOperation { repository.record(id, difficulty, correct) }
-    }
 
     fun delete(id: String) = runOperation { repository.delete(id) }
 
@@ -28,12 +26,12 @@ class ProgressViewModel(private val repository: PracticeRepository) : ViewModel(
         viewModelScope.launch {
             operation.value = try {
                 action()
-                Operation.DONE
+                Operation.IDLE
             } catch (_: SQLException) {
                 Operation.FAILED
             }
         }
     }
 
-    enum class Operation { IDLE, WORKING, DONE, FAILED }
+    enum class Operation { IDLE, WORKING, FAILED }
 }
