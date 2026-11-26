@@ -56,6 +56,9 @@ import com.example.alexeduapp.practice.PracticeRepository
 import com.example.alexeduapp.practice.ProgressViewModel
 import com.example.alexeduapp.practice.RoundResultScreen
 import com.example.alexeduapp.practice.StatisticsScreen
+import com.example.alexeduapp.reading.ReadingRepository
+import com.example.alexeduapp.reading.ReadingScreen
+import com.example.alexeduapp.reading.ReadingViewModel
 import com.example.alexeduapp.ui.theme.AlexEduAppTheme
 import com.example.alexeduapp.utils.rememberAssetImage
 import com.example.alexeduapp.viewModel.AppViewModel
@@ -126,6 +129,12 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
             )
         }
         composable(route = "progress") { StatisticsScreen(viewModel(factory = progressFactory)) }
+        composable(route = "reading") {
+            val readingFactory = remember {
+                viewModelFactory { initializer { ReadingViewModel(ReadingRepository()) } }
+            }
+            ReadingScreen(viewModel(factory = readingFactory))
+        }
         //define the score route
         composable(route = "score") { ScoreScreen(navController) }
         //define the TestDB route
@@ -156,6 +165,9 @@ fun LandingScreen(navController: NavHostController, difficulty: Difficulty, modi
             }
             OutlinedButton(onClick = { navController.navigate("progress") }) {
                 Text("View progress")
+            }
+            OutlinedButton(onClick = { navController.navigate("reading") }) {
+                Text("Learn about multiplication")
             }
             Text("Practice works offline. Saving a score is optional.")
         }
