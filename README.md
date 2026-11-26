@@ -15,17 +15,17 @@ Times Tables is the CP3406 Assessment 3 education app in the AlexEduApp Android 
 | Landing | Start a practice round or open Settings, Your progress, or the reading activity. |
 | Practice | Choose and check an answer for each of five questions. A wrong answer offers a hint and one retry. The score counts first attempts. Feedback explains equal groups in words and uses a dot diagram. Complete a round to see the result and optionally save it. |
 | Settings | Switch between Starter (factors 2–5) and Challenge (3–12). This preference applies to the next round and persists across launches. |
-| Your progress | See saved rounds, total correct answers, and scores by round and difficulty. Clear saved scores using the confirmation dialog. |
+| Your progress | See saved rounds, total correct answers, and scores by round and difficulty. Delete an individual score or clear the list after confirming. Saved scores reflect completed rounds and cannot be edited. |
 
 The reading activity has an offline worked example illustrated by the original `app/src/main/assets/lessons/three-baskets.png` image. It also offers an optional **Load online reading** button. When requested, it retrieves a short multiplication extract from the [Simple English Wikipedia article](https://simple.wikipedia.org/wiki/Multiplication) using the [MediaWiki TextExtracts API](https://www.mediawiki.org/wiki/Extension:TextExtracts#API). The in-app attribution links to the article and its licence. If the request fails, the worked example remains available and the learner can retry.
 
 ## Implementation
 
-- Kotlin, Material 3 and Jetpack Compose render the screens. Navigation Compose maps the home, settings, practice, result, progress, and reading destinations.
-- `PracticeRound` handles question generation and scoring independently of Android. The practice screen saves the question seed, selected answer, and prior answers so the round survives recreation.
-- `ProgressViewModel` and `ReadingViewModel` receive their repositories through ViewModel factories. The Compose screens collect their flows with lifecycle awareness.
+- Kotlin, Material 3 and Jetpack Compose render the screens. Navigation Compose maps the home, settings, practice, result, progress, and reading destinations. The launcher, splash and Material colour scheme share the same navy palette.
+- `PracticeRound` generates and scores questions independently of Android. `PracticeViewModel` validates answer selections and owns the round. Its `SavedStateHandle` stores the seed, answers and retry state for restoration.
+- `TimesTablesApplication` starts Koin. The `di` package provides Room, repositories, the Retrofit API and destination-scoped ViewModels. The screens observe ViewModel state with lifecycle awareness.
 - Room stores practice attempts on the device. The migration from schema 1 to 2 adds `practice_attempts` and preserves the legacy `users` table. A round ID prevents duplicate saves. SharedPreferences stores the difficulty.
-- The reading repository uses a fixed HTTPS endpoint with timeouts. No learner identity, answers, or scores are included in requests. The provider receives ordinary connection information such as the device's public IP address.
+- The reading repository uses Retrofit for a fixed HTTPS endpoint with timeouts. No learner identity, answers, or scores are included in requests. The provider receives ordinary connection information such as the device’s public IP address. Practice and Room progress work offline.
 
 ## Design choices
 
@@ -38,18 +38,18 @@ The reading activity has an offline worked example illustrated by the original `
 From the root on Windows, with the Android Studio JDK available:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --warning-mode all
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-Unit tests cover question validity, deterministic rounds, scoring, and repository data handling. Device tests cover Compose feedback and state restoration, preserving existing Room records during migration, avoiding duplicate saves, and reopening the database to verify persistence.
+Unit tests cover question generation, first-attempt scoring, ViewModel restoration and answer validation, repository operations, and the Retrofit failure path. Device tests exercise the Koin-backed navigation flow, rotation, retries, Room migration, record isolation and persistence.
 
 To verify the app manually:
 
-1. Set **Challenge**, return home, start practice, and finish a five-question round.
+1. Set **Challenge**, return home, and start practice. Select an answer and rotate the device. Check that the question and selected answer are still there. Confirm the answer and finish the five-question round.
 2. Choose **Save score**, then **View progress**. Force-stop and reopen the app, then use **View saved progress** on the home screen to check the score.
 3. Open **Learn about multiplication** and choose **Load online reading**. Repeat with networking off to check the offline example and retry message.
-4. Clear saved scores and check that the progress screen returns to its empty state.
+4. Save two scores, delete one from the progress list and confirm the other remains. Cancel a clear-all request, check that the result remains, then confirm clear-all and check the empty state.
 
 ## Assessment submission
 
