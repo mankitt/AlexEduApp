@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -130,6 +132,8 @@ private fun HomeActions(
 @Composable
 fun SettingScreen(
     difficulty: Difficulty,
+    soundEnabled: Boolean,
+    onSoundChanged: (Boolean) -> Unit,
     onDifficultyChanged: (Difficulty) -> Unit,
     onBack: () -> Unit
 ) {
@@ -146,6 +150,18 @@ fun SettingScreen(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text("Changes apply to your next round.")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Answer sounds")
+                    Switch(
+                        checked = soundEnabled,
+                        onCheckedChange = onSoundChanged,
+                        modifier = Modifier.semantics { contentDescription = "Answer sounds" }
+                    )
+                }
                 Difficulty.entries.forEach { option ->
                     val selected = option == difficulty
                     Card(

@@ -45,6 +45,7 @@ fun AppNav(currentContext: Context) {
     val preferences = remember(currentContext) {
         currentContext.getSharedPreferences("practice", Context.MODE_PRIVATE)
     }
+    var soundEnabled by remember(preferences) { mutableStateOf(preferences.getBoolean("sound", false)) }
     var difficulty by remember(preferences) {
         val savedDifficulty = preferences.getString("difficulty", null)
         mutableStateOf(Difficulty.entries.firstOrNull { it.name == savedDifficulty } ?: Difficulty.STARTER)
@@ -63,6 +64,11 @@ fun AppNav(currentContext: Context) {
         composable(route = "setting") {
             SettingScreen(
                 difficulty = difficulty,
+                soundEnabled = soundEnabled,
+                onSoundChanged = { enabled ->
+                    soundEnabled = enabled
+                    preferences.edit { putBoolean("sound", enabled) }
+                },
                 onDifficultyChanged = {
                     difficulty = it
                     preferences.edit { putString("difficulty", it.name) }
@@ -74,7 +80,7 @@ fun AppNav(currentContext: Context) {
         composable(route = "practice/{difficulty}") { entry ->
             val difficulty = Difficulty.valueOf(requireNotNull(entry.arguments?.getString("difficulty")))
             val practice = koinViewModel<PracticeViewModel> { parametersOf(difficulty) }
-            PracticeScreen(practice, onBack = { navController.popBackStack() }) { id, score ->
+            PracticeScreen(practice, soundEnabled = soundEnabled, onBack = { navController.popBackStack() }) { id, score ->
                 navController.navigate("result/$id/${difficulty.name}/$score") {
                     popUpTo("practice/{difficulty}") { inclusive = true }
                     launchSingleTop = true

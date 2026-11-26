@@ -1,5 +1,7 @@
 package com.example.alexeduapp.practice
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ import com.example.alexeduapp.ui.LearningTopBar
 @Composable
 fun PracticeScreen(
     model: PracticeViewModel,
+    soundEnabled: Boolean = false,
     onBack: () -> Unit,
     onFinish: (String, Int) -> Unit,
 ) {
@@ -50,6 +55,13 @@ fun PracticeScreen(
     val question = model.questionAt(state.questionIndex)
     val questionNumber = state.questionIndex + 1
     val checked = state.checkedAnswer
+    val sound = remember(soundEnabled) {
+        if (soundEnabled) runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 45) }.getOrNull()
+        else null
+    }
+    DisposableEffect(sound) {
+        onDispose { sound?.release() }
+    }
 
     Scaffold(topBar = { LearningTopBar("Practice", onBack) }) { padding ->
         BoxWithConstraints(
@@ -67,7 +79,12 @@ fun PracticeScreen(
                         state = state,
                         columns = if (wide) 2 else 1,
                         onSelect = model::select,
-                        onCheck = model::checkAnswer,
+                        onCheck = {
+                            model.checkAnswer()
+                            val tone = if (state.selection == question.answer) ToneGenerator.TONE_PROP_ACK
+                            else ToneGenerator.TONE_PROP_NACK
+                            sound?.startTone(tone, 180)
+                        },
                         modifier = modifier,
                     )
                 } else {
