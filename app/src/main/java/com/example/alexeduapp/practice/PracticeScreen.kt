@@ -26,11 +26,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import java.util.UUID
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PracticeScreen(difficulty: Difficulty, onFinish: (Int) -> Unit) {
+fun PracticeScreen(difficulty: Difficulty, onFinish: (String, Int) -> Unit) {
+    val roundId = rememberSaveable { UUID.randomUUID().toString() }
     val seed = rememberSaveable { Random.nextInt() }
     val questions = remember(difficulty, seed) { PracticeRound.questions(difficulty, seed) }
     var answers by rememberSaveable { mutableStateOf(intArrayOf()) }
@@ -63,7 +65,7 @@ fun PracticeScreen(difficulty: Difficulty, onFinish: (Int) -> Unit) {
                 Button(
                     onClick = {
                         val updated = answers + selectedAnswer
-                        if (last) onFinish(PracticeRound.score(questions, updated.toList()))
+                        if (last) onFinish(roundId, PracticeRound.score(questions, updated.toList()))
                         else {
                             answers = updated
                             selection = null
