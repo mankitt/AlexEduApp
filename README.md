@@ -13,9 +13,11 @@ Times Tables is the CP3406 Assessment 3 education app in the AlexEduApp Android 
 | Screen | What to try |
 | --- | --- |
 | Landing | Start a practice round or open Settings, Your progress, or the reading activity. |
-| Practice | Answer five questions. The feedback explains the calculation in words and shows a dot array of equal groups. Complete a round to see the result and optionally save it. |
+| Practice | Choose and check an answer for each of five questions. A wrong answer offers a hint and one retry. The score counts first attempts. Feedback explains equal groups in words and uses a dot diagram. Complete a round to see the result and optionally save it. |
 | Settings | Switch between Starter (factors 2–5) and Challenge (3–12). This preference applies to the next round and persists across launches. |
 | Your progress | See saved rounds, total correct answers, and scores by round and difficulty. Clear saved scores using the confirmation dialog. |
+
+Settings also links to the bundled image and the original Room database demo. The demo accepts made-up nicknames and stores them separately from assessed practice scores.
 
 The reading activity has an offline worked example and an optional **Load online reading** button. When requested, it retrieves a short multiplication extract from the [Simple English Wikipedia article](https://simple.wikipedia.org/wiki/Multiplication) using the [MediaWiki TextExtracts API](https://www.mediawiki.org/wiki/Extension:TextExtracts#API). The in-app attribution links to the article and its licence. If the request fails, the worked example remains available and the learner can retry.
 
@@ -31,7 +33,7 @@ The reading activity has an offline worked example and an optional **Load online
 
 - Practice works offline without an account or a time limit. Feedback explains the answer in text so learners do not have to rely on colour or the dot diagram.
 - Learners choose the difficulty, whether to fetch online reading, and whether to store a score. They can delete saved scores after reviewing what will be removed.
-- Screens use Material controls, readable labels, and scrollable layouts so learning actions remain reachable on smaller displays or with larger text.
+- The Assessment 2 accessibility presentation informed the large, spaced answer targets, selectable answer state, separate confirmation, and one retry. Practice works with taps and includes spoken descriptions for the hint diagram. The Compose tests cover selection, confirmation and retry. Switch Access and testing with learners who have motor impairments are still to be done.
 
 ## Verify
 

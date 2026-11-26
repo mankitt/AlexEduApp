@@ -12,7 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.example.alexeduapp.ui.LearningTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -25,11 +25,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReadingScreen(model: ReadingViewModel) {
+fun ReadingScreen(model: ReadingViewModel, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Learn about multiplication") }) }) { padding ->
+    Scaffold(topBar = { LearningTopBar("Multiplication reading", onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

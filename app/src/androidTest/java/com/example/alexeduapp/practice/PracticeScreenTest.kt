@@ -1,8 +1,9 @@
 package com.example.alexeduapp.practice
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,26 +20,61 @@ class PracticeScreenTest {
     val compose = createComposeRule()
 
     @Test
-    fun feedbackSurvivesRestorationAndTheRoundReturnsTheScore() {
+    fun selectionCanChangeAndSurvivesRestorationBeforeChecking() {
         val restoration = StateRestorationTester(compose)
-        val result = mutableStateOf<Int?>(null)
         restoration.setContent {
-            AlexEduAppTheme {
-                PracticeScreen(Difficulty.STARTER) { _, score -> result.value = score }
-            }
+            AlexEduAppTheme { PracticeScreen(Difficulty.STARTER) { _, _ -> } }
         }
-
-        repeat(PracticeRound.QUESTION_COUNT) { index ->
-            val question = compose.onNode(hasText(" = ?", substring = true))
-                .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
-            val (left, right) = question.substringBefore(" =").split(" × ").map(String::toInt)
-            compose.onNodeWithText((left * right).toString()).performScrollTo().performClick()
-            if (index == 0) restoration.emulateSavedInstanceStateRestore()
-            compose.onNodeWithText("Correct!").performScrollTo().assertIsDisplayed()
-            val action = if (index == PracticeRound.QUESTION_COUNT - 1) "Finish round" else "Next question"
-            compose.onNodeWithText(action).performScrollTo().performClick()
-        }
-
-        compose.runOnIdle { assertEquals(5, result.value) }
+        val (left, right) = factors()
+        compose.onNodeWithText("Check answer").assertIsNotEnabled()
+        chooseWrong(left * right)
+        choose(left * right)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText((left * right).toString()).assertIsSelected()
+        compose.onNodeWithText("Correct!").assertDoesNotExist()
+        press("Check answer")
+        compose.onNodeWithText("Correct!").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun retryGivesFeedbackAndKeepsTheFirstAttemptScore() {
+        var result: Int? = null
+        compose.setContent {
+            AlexEduAppTheme { PracticeScreen(Difficulty.STARTER) { _, score -> result = score } }
+        }
+        repeat(PracticeRound.QUESTION_COUNT) { index ->
+            val (left, right) = factors()
+            if (index == 0) {
+                chooseWrong(left * right)
+                press("Check answer")
+                press("Try again")
+            }
+
+            choose(left * right)
+            press("Check answer")
+            compose.onNodeWithText("Correct!").performScrollTo().assertIsDisplayed()
+            press(if (index == PracticeRound.QUESTION_COUNT - 1) "Finish round" else "Next question")
+        }
+        compose.runOnIdle { assertEquals(4, result) }
+    }
+
+    private fun chooseWrong(correct: Int) {
+        compose.onAllNodes(!hasText(correct.toString()) and optionMatcher())[0]
+            .performScrollTo().performClick()
+    }
+
+    private fun optionMatcher() = androidx.compose.ui.test.SemanticsMatcher("numeric selectable answer") { node ->
+        node.config.contains(SemanticsProperties.Selected) &&
+            node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.text.toIntOrNull() != null }
+    }
+
+    private fun factors(): List<Int> {
+        val question = compose.onNode(hasText(" = ?", substring = true))
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        return question.substringBefore(" =").split(" × ").map(String::toInt)
+    }
+
+    private fun choose(answer: Int) = press(answer.toString())
+
+    private fun press(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
 }

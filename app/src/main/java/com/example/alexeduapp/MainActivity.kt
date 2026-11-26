@@ -39,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -59,6 +62,7 @@ import com.example.alexeduapp.practice.StatisticsScreen
 import com.example.alexeduapp.reading.ReadingRepository
 import com.example.alexeduapp.reading.ReadingScreen
 import com.example.alexeduapp.reading.ReadingViewModel
+import com.example.alexeduapp.ui.LearningTopBar
 import com.example.alexeduapp.ui.theme.AlexEduAppTheme
 import com.example.alexeduapp.utils.rememberAssetImage
 import com.example.alexeduapp.viewModel.AppViewModel
@@ -104,13 +108,16 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
             SettingScreen(difficulty, onDifficultyChanged = {
                 difficulty = it
                 preferences.edit().putString("difficulty", it.name).apply()
-            })
+            }, onImageDemo = { navController.navigate("game") },
+                onDatabaseDemo = { navController.navigate("testDB") },
+                onBack = { navController.popBackStack() }
+            )
         }
         //define the game route
         composable(route = "game") { GameScreen(currentContext, navController) }
         composable(route = "practice/{difficulty}") { entry ->
             val difficulty = Difficulty.valueOf(requireNotNull(entry.arguments?.getString("difficulty")))
-            PracticeScreen(difficulty) { id, score ->
+            PracticeScreen(difficulty, onBack = { navController.popBackStack() }) { id, score ->
                 navController.navigate("result/$id/${difficulty.name}/$score") {
                     popUpTo("practice/{difficulty}") { inclusive = true }
                     launchSingleTop = true
@@ -128,17 +135,19 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
                 onProgress = { navController.navigate("progress") { launchSingleTop = true } }
             )
         }
-        composable(route = "progress") { StatisticsScreen(viewModel(factory = progressFactory)) }
+        composable(route = "progress") {
+            StatisticsScreen(viewModel(factory = progressFactory)) { navController.popBackStack() }
+        }
         composable(route = "reading") {
             val readingFactory = remember {
                 viewModelFactory { initializer { ReadingViewModel(ReadingRepository()) } }
             }
-            ReadingScreen(viewModel(factory = readingFactory))
+            ReadingScreen(viewModel(factory = readingFactory)) { navController.popBackStack() }
         }
         //define the score route
         composable(route = "score") { ScoreScreen(navController) }
         //define the TestDB route
-        composable(route = "testDB") { TestDBScreen(currentContext) }
+        composable(route = "testDB") { TestDBScreen(currentContext, onBack = { navController.popBackStack() }) }
     }
 }
 
@@ -156,6 +165,12 @@ fun LandingScreen(navController: NavHostController, difficulty: Difficulty, modi
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Practise multiplication in five-question rounds.", style = MaterialTheme.typography.headlineSmall)
+            Image(
+                painter = painterResource(R.drawable.equal_groups_illustration),
+                contentDescription = "Three groups of four dots, twelve dots altogether",
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                contentScale = ContentScale.Fit
+            )
             Text("Current difficulty: ${difficulty.label}")
             Button(onClick = { navController.navigate("practice/${difficulty.name}") }) {
                 Text("Start practice")
@@ -164,7 +179,7 @@ fun LandingScreen(navController: NavHostController, difficulty: Difficulty, modi
                 Text("Settings")
             }
             OutlinedButton(onClick = { navController.navigate("progress") }) {
-                Text("View progress")
+                Text("View saved progress")
             }
             OutlinedButton(onClick = { navController.navigate("reading") }) {
                 Text("Learn about multiplication")
@@ -175,9 +190,15 @@ fun LandingScreen(navController: NavHostController, difficulty: Difficulty, modi
 }
 
 @Composable
-fun SettingScreen(difficulty: Difficulty, onDifficultyChanged: (Difficulty) -> Unit) {
+fun SettingScreen(
+    difficulty: Difficulty,
+    onDifficultyChanged: (Difficulty) -> Unit,
+    onImageDemo: () -> Unit,
+    onDatabaseDemo: () -> Unit,
+    onBack: () -> Unit
+) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Settings") }) }
+        topBar = { LearningTopBar("Settings", onBack) }
     ) { innerPadding ->
         Column(
             Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(24.dp),
@@ -188,10 +209,17 @@ fun SettingScreen(difficulty: Difficulty, onDifficultyChanged: (Difficulty) -> U
                 FilterChip(
                     selected = option == difficulty,
                     onClick = { onDifficultyChanged(option) },
-                    label = { Text("${option.label} (${option.factors.first}–${option.factors.last})") }
+                    label = { Text("${option.label} (${option.factors.first}–${option.factors.last})") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 )
             }
             Text("Changes apply to your next round.")
+            OutlinedButton(onClick = onImageDemo, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Open bundled image demo")
+            }
+            OutlinedButton(onClick = onDatabaseDemo, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Open local database demo")
+            }
         }
     }
 }
@@ -200,7 +228,7 @@ fun SettingScreen(difficulty: Difficulty, onDifficultyChanged: (Difficulty) -> U
 fun GameScreen(currentContext: Context, navController: NavHostController, imagePath: String = "1/level01_pic01_0.png", modifier: Modifier = Modifier) {
     val imageBitmap = rememberAssetImage(imagePath)
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Game Screen") }) }
+        topBar = { LearningTopBar("Bundled image", onBack = { navController.popBackStack() }) }
     ) { innerPadding ->
         Column(
             modifier = modifier
@@ -263,7 +291,7 @@ fun ScoreScreen(navController: NavController, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TestDBScreen(currentContext: Context, modifier: Modifier = Modifier) {
+fun TestDBScreen(currentContext: Context, modifier: Modifier = Modifier, onBack: () -> Unit) {
     val factory = remember(currentContext) {
         AppViewModelFactory(AppDatabase.getInstance(currentContext).appDao())
     }
@@ -273,7 +301,7 @@ fun TestDBScreen(currentContext: Context, modifier: Modifier = Modifier) {
     var name by rememberSaveable { mutableStateOf("") }
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Test DB") }) }
+        topBar = { LearningTopBar("Local database demo", onBack) }
     ) { innerPadding ->
         Column(
             Modifier
@@ -285,6 +313,7 @@ fun TestDBScreen(currentContext: Context, modifier: Modifier = Modifier) {
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Username") },
+                supportingText = { Text("Use a made-up nickname for this demo.") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

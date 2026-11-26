@@ -17,7 +17,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import com.example.alexeduapp.ui.LearningTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,13 +40,13 @@ fun RoundResultScreen(
     onProgress: () -> Unit
 ) {
     val status by progress.status.collectAsStateWithLifecycle()
-    Scaffold(topBar = { TopAppBar(title = { Text("Round complete") }) }) { padding ->
+    Scaffold(topBar = { LearningTopBar("Round complete", onHome) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("$correct out of ${PracticeRound.QUESTION_COUNT} correct", style = MaterialTheme.typography.headlineMedium)
-            Text("Try another round to keep practising. You can save this score on this device.")
+            Text("This score counts correct answers on the first try. You can save it on this device.")
             when (status) {
                 ProgressViewModel.Operation.WORKING -> Text("Saving…")
                 ProgressViewModel.Operation.DONE -> Text("Saved on this device.")
@@ -65,17 +65,18 @@ fun RoundResultScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatisticsScreen(progress: ProgressViewModel) {
+fun StatisticsScreen(progress: ProgressViewModel, onBack: () -> Unit) {
     val attempts by progress.attempts.collectAsStateWithLifecycle(initialValue = emptyList())
     val status by progress.status.collectAsStateWithLifecycle()
     var confirm by rememberSaveable { mutableStateOf(false) }
-    Scaffold(topBar = { TopAppBar(title = { Text("Your progress") }) }) { padding ->
+    Scaffold(topBar = { LearningTopBar("Your progress", onBack) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text("Saved rounds: ${attempts.size}", style = MaterialTheme.typography.headlineSmall)
+                Text("Saved on this device", style = MaterialTheme.typography.headlineSmall)
+                Text("Saved rounds: ${attempts.size}")
                 Text("Correct answers: ${attempts.sumOf { it.correct }} / ${attempts.sumOf { it.total }}")
                 if (attempts.isEmpty()) Text("Save a score after a round to see it here.")
                 if (status == ProgressViewModel.Operation.FAILED) Text("Could not clear scores. Please try again.")
