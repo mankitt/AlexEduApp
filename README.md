@@ -52,7 +52,7 @@ To verify the app manually:
 3. Open **Learn about multiplication** and choose **Load online reading**. Repeat with networking off to check the offline example and retry message.
 4. Save two scores, delete one from the progress list and confirm the other remains. Cancel a clear-all request, check that the result remains, then confirm clear-all and check the empty state.
 
-## Reflection draft
+## Reflection
 
 **Learning design.** The app presents multiplication as equal groups. The illustrated example connects three baskets of four apples with repeated addition, and the practice questions use a dot diagram to reinforce the same idea. The two difficulty levels let a learner choose which factors to practise.
 
@@ -60,10 +60,10 @@ To verify the app manually:
 
 **Implementation and evidence.** One challenge was keeping the same randomized question and selected answer when a device rotates. The ViewModel saves the question seed and answer state, and an emulator test rotates the device before checking the answer. Another test reopens the Room database to confirm a saved round survives, while the progress screen test checks that cancelling a deletion preserves the result.
 
-**Limitations and next evaluation.** Automated tests verify specific behaviours. A future evaluation should include Switch Access and feedback from learners with limited hand movement. In particular, it could measure whether confirmation reduces accidental submissions enough to justify the extra tap. Add your own observations from a test you performed before turning this draft into the submission PDF.
+**Limitations and next evaluation.** The tests establish that selection, confirmation and rotation work. The effect on learners with limited hand movement still needs evaluation. A follow-up study with Switch Access users could compare accidental submissions and the effort of the extra confirmation tap.
 
 ## Assessment submission
 
 1. In Android Studio, use **File → Export → Export to ZIP File** and reopen the exported project archive to check its contents.
-2. Review the reflection draft above, add your own development and testing observations, and save the personal reflection as a separate PDF for LearnJCU.
+2. Save the reflection as a separate PDF for LearnJCU.
 3. Push your reviewed commits to GitHub and check that your lecturer and subject coordinator can access the repository. Submit the ZIP, reflection PDF, and repository link to the LearnJCU Assignment 3 dropbox.
