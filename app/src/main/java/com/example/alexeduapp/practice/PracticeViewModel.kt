@@ -14,6 +14,7 @@ class PracticeViewModel(
     val roundId = savedState.get<String>("roundId") ?: UUID.randomUUID().toString().also {
         savedState["roundId"] = it
     }
+    // Restore the seed so a recreated round shows the same questions and answer order.
     private val seed = savedState.get<Int>("seed") ?: Random.nextInt().also {
         savedState["seed"] = it
     }

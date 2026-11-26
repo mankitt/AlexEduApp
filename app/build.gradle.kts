@@ -41,6 +41,7 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Apply the same Compose versions to the app and instrumentation test classpaths.
 val composeBom = configurations.create("composeBom") {
     isCanBeConsumed = false
     isCanBeResolved = false

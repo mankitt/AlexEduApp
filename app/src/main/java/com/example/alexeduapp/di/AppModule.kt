@@ -20,6 +20,7 @@ internal val appModule = module {
     single { createReadingApi() }
     single { ReadingRepository(get()) }
 
+    // Navigation supplies the chosen difficulty. Koin resolves the SavedStateHandle.
     viewModel { (difficulty: Difficulty) -> PracticeViewModel(difficulty, get()) }
     viewModelOf(::ProgressViewModel)
     viewModelOf(::ReadingViewModel)
