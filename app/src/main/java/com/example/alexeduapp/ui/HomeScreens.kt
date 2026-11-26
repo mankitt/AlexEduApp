@@ -124,7 +124,6 @@ private fun HomeActions(
         OutlinedButton(onClick = onReading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("Learn about multiplication")
         }
-        Text("Practice works offline. Saving a score is optional.", style = MaterialTheme.typography.bodyMedium)
     }
 }
 
