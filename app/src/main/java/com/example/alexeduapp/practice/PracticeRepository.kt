@@ -11,5 +11,7 @@ class PracticeRepository(private val dao: PracticeDao) {
         dao.insert(PracticeAttempt(id, difficulty.name, correct, PracticeRound.QUESTION_COUNT, System.currentTimeMillis()))
     }
 
+    suspend fun delete(id: String) = dao.delete(id)
+
     suspend fun clear() = dao.clear()
 }

@@ -25,6 +25,9 @@ interface PracticeDao {
     @Query("SELECT * FROM practice_attempts ORDER BY completedAt DESC, id DESC")
     fun observeAll(): Flow<List<PracticeAttempt>>
 
+    @Query("DELETE FROM practice_attempts WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM practice_attempts")
     suspend fun clear()
 }

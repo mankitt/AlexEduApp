@@ -18,6 +18,8 @@ class ProgressViewModel(private val repository: PracticeRepository) : ViewModel(
         runOperation { repository.record(id, difficulty, correct) }
     }
 
+    fun delete(id: String) = runOperation { repository.delete(id) }
+
     fun clear() = runOperation { repository.clear() }
 
     private fun runOperation(action: suspend () -> Unit) {

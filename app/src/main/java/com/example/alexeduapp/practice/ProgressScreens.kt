@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
@@ -68,7 +70,9 @@ fun RoundResultScreen(
 fun StatisticsScreen(progress: ProgressViewModel, onBack: () -> Unit) {
     val attempts by progress.attempts.collectAsStateWithLifecycle(initialValue = emptyList())
     val status by progress.status.collectAsStateWithLifecycle()
-    var confirm by rememberSaveable { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var scoreToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedAttempt = attempts.firstOrNull { it.id == scoreToDelete }
     Scaffold(topBar = { LearningTopBar("Your progress", onBack) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp),
@@ -79,36 +83,60 @@ fun StatisticsScreen(progress: ProgressViewModel, onBack: () -> Unit) {
                 Text("Saved rounds: ${attempts.size}")
                 Text("Correct answers: ${attempts.sumOf { it.correct }} / ${attempts.sumOf { it.total }}")
                 if (attempts.isEmpty()) Text("Save a score after a round to see it here.")
-                if (status == ProgressViewModel.Operation.FAILED) Text("Could not clear scores. Please try again.")
+                if (status == ProgressViewModel.Operation.FAILED) Text("Could not delete scores. Please try again.")
             }
             items(attempts, key = { it.id }) { attempt ->
                 val difficulty = Difficulty.valueOf(attempt.difficulty)
-                Text(
-                    "${difficulty.label} · ${attempt.correct} / ${attempt.total}\n" +
-                        DateFormat.getDateTimeInstance().format(Date(attempt.completedAt)),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                val date = DateFormat.getDateTimeInstance().format(Date(attempt.completedAt))
+                Column(Modifier.fillMaxWidth()) {
+                    Text("${difficulty.label} · ${attempt.correct} / ${attempt.total}")
+                    Text(date, style = MaterialTheme.typography.bodyMedium)
+                    TextButton(
+                        enabled = status != ProgressViewModel.Operation.WORKING,
+                        onClick = { scoreToDelete = attempt.id },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Delete ${difficulty.label} score of " +
+                                "${attempt.correct} out of ${attempt.total}, saved $date"
+                        }
+                    ) { Text("Delete score") }
+                }
             }
             if (attempts.isNotEmpty()) item {
                 OutlinedButton(
                     enabled = status != ProgressViewModel.Operation.WORKING,
-                    onClick = { confirm = true }
+                    onClick = { confirmClear = true }
                 ) { Text("Clear saved scores") }
             }
         }
     }
-    if (confirm) {
+    if (confirmClear) {
         AlertDialog(
-            onDismissRequest = { confirm = false },
+            onDismissRequest = { confirmClear = false },
             title = { Text("Clear saved scores?") },
             text = { Text("This deletes every saved practice score on this device.") },
             confirmButton = {
                 TextButton(onClick = {
-                    confirm = false
+                    confirmClear = false
                     progress.clear()
                 }) { Text("Clear scores") }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } }
+        )
+    } else if (selectedAttempt != null) {
+        AlertDialog(
+            onDismissRequest = { scoreToDelete = null },
+            title = { Text("Delete this score?") },
+            text = {
+                val level = Difficulty.valueOf(selectedAttempt.difficulty).label
+                Text("The $level score of ${selectedAttempt.correct} out of ${selectedAttempt.total} will be removed from this device.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scoreToDelete = null
+                    progress.delete(selectedAttempt.id)
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { scoreToDelete = null }) { Text("Cancel") } }
         )
     }
 }

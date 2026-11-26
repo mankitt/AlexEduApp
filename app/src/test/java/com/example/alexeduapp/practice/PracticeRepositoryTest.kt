@@ -41,6 +41,18 @@ class PracticeRepositoryTest {
         }
     }
 
+    @Test
+    fun deletesOnlyTheRequestedRound() = runBlocking {
+        val dao = FakePracticeDao()
+        val repository = PracticeRepository(dao)
+        repository.record("round-1", Difficulty.STARTER, 3)
+        repository.record("round-2", Difficulty.CHALLENGE, 4)
+
+        repository.delete("round-1")
+
+        assertEquals(listOf("round-2"), dao.rows.value.map { it.id })
+    }
+
     private class FakePracticeDao : PracticeDao {
         val rows = MutableStateFlow(emptyList<PracticeAttempt>())
 
@@ -49,6 +61,10 @@ class PracticeRepositoryTest {
         }
 
         override fun observeAll() = rows
+
+        override suspend fun delete(id: String) {
+            rows.value = rows.value.filterNot { it.id == id }
+        }
 
         override suspend fun clear() {
             rows.value = emptyList()

@@ -11,6 +11,26 @@ import java.util.UUID
 
 class PracticeMigrationTest {
     @Test
+    fun deletingOneScorePreservesOtherScores() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = database.practiceDao()
+            val first = PracticeAttempt("first", "STARTER", 3, 5, 100)
+            val second = first.copy(id = "second", completedAt = 200)
+            dao.insert(first)
+            dao.insert(second)
+
+            dao.delete(first.id)
+            dao.delete(first.id)
+
+            assertEquals(listOf(second), dao.observeAll().first())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun migrationKeepsUsersAndRoundWritesSurviveReopening() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val name = "migration-${UUID.randomUUID()}"
