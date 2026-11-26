@@ -43,7 +43,7 @@ From the root on Windows, with the Android Studio JDK available:
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-Unit tests cover question generation, first-attempt scoring, ViewModel restoration and answer validation, repository operations, and the Retrofit failure path. Device tests exercise the Koin-backed navigation flow, rotation, retries, Room migration, record isolation, persistence, and cancelling or confirming deletion from the score list.
+The latest full verification run passed 14 JVM tests and six Android emulator tests. JVM coverage includes question generation, scoring, ViewModel state restoration, repository operations and Retrofit failures. Emulator tests cover screen rotation, answer retries, Room migration and persistence, and cancelling or confirming score deletion. Android Lint reported dependency version advisories.
 
 To verify the app manually:
 
@@ -52,8 +52,18 @@ To verify the app manually:
 3. Open **Learn about multiplication** and choose **Load online reading**. Repeat with networking off to check the offline example and retry message.
 4. Save two scores, delete one from the progress list and confirm the other remains. Cancel a clear-all request, check that the result remains, then confirm clear-all and check the empty state.
 
+## Reflection draft
+
+**Learning design.** The app presents multiplication as equal groups. The illustrated example connects three baskets of four apples with repeated addition, and the practice questions use a dot diagram to reinforce the same idea. The two difficulty levels let a learner choose which factors to practise.
+
+**Accessibility and learner control.** The motor-access concerns from Assessment 2 informed the large answer targets, the separate Check answer action and the chance to retry. Separating selection from confirmation makes an accidental tap reversible. The trade-off is an extra tap per question. Saving scores is voluntary, and deleting a saved score requires confirmation.
+
+**Implementation and evidence.** One challenge was keeping the same randomized question and selected answer when a device rotates. The ViewModel saves the question seed and answer state, and an emulator test rotates the device before checking the answer. Another test reopens the Room database to confirm a saved round survives, while the progress screen test checks that cancelling a deletion preserves the result.
+
+**Limitations and next evaluation.** Automated tests verify specific behaviours. A future evaluation should include Switch Access and feedback from learners with limited hand movement. In particular, it could measure whether confirmation reduces accidental submissions enough to justify the extra tap. Add your own observations from a test you performed before turning this draft into the submission PDF.
+
 ## Assessment submission
 
 1. In Android Studio, use **File → Export → Export to ZIP File** and reopen the exported project archive to check its contents.
-2. Write your self-reflection from your own development and testing experience. Use one concrete example each for your learning-design choice, an implementation challenge, an ethical design decision, and an improvement you would make. Export the reflection as a PDF.
+2. Review the reflection draft above, add your own development and testing observations, and save the personal reflection as a separate PDF for LearnJCU.
 3. Push your reviewed commits to GitHub and check that your lecturer and subject coordinator can access the repository. Submit the ZIP, reflection PDF, and repository link to the LearnJCU Assignment 3 dropbox.
