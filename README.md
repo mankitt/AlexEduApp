@@ -12,7 +12,7 @@ Times Tables is the CP3406 Assessment 3 education app in the AlexEduApp Android 
 
 | Screen | What to try |
 | --- | --- |
-| Landing | Start a practice round or open Settings, Your progress, or the reading activity. |
+| Landing | Start a practice round or open Settings, Your progress, or the reading activity. On wider windows, the illustration and shortcuts sit side by side. |
 | Practice | Choose and check an answer for each of five questions. A wrong answer offers a hint and one retry. The score counts first attempts. Feedback explains equal groups in words and uses a dot diagram. Complete a round to see the result and optionally save it. |
 | Settings | Switch between Starter (factors 2–5) and Challenge (3–12). This preference applies to the next round and persists across launches. |
 | Your progress | See saved rounds, total correct answers, and scores by round and difficulty. Delete an individual score or clear the list after confirming. Saved scores reflect completed rounds and cannot be edited. |
@@ -31,6 +31,7 @@ The reading activity has an offline worked example illustrated by the original `
 
 - Practice works offline without an account or a time limit. Feedback explains the answer in text so learners do not have to rely on colour or the dot diagram.
 - Learners choose the difficulty, whether to fetch online reading, and whether to store a score. They can delete saved scores after reviewing what will be removed.
+- Answer choices form a single column on narrow screens and a two-by-two grid next to the question on wider screens. Settings, progress and reading keep a bounded content width to make text and controls easier to scan.
 - The Assessment 2 accessibility presentation informed the large, spaced answer targets, selectable answer state, separate confirmation, and one retry. Practice works with taps and includes spoken descriptions for the hint diagram. The Compose tests cover selection, confirmation and retry. Switch Access and testing with learners who have motor impairments are still to be done.
 
 ## Verify
@@ -42,7 +43,7 @@ From the root on Windows, with the Android Studio JDK available:
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-Unit tests cover question generation, first-attempt scoring, ViewModel restoration and answer validation, repository operations, and the Retrofit failure path. Device tests exercise the Koin-backed navigation flow, rotation, retries, Room migration, record isolation and persistence.
+Unit tests cover question generation, first-attempt scoring, ViewModel restoration and answer validation, repository operations, and the Retrofit failure path. Device tests exercise the Koin-backed navigation flow, rotation, retries, Room migration, record isolation, persistence, and cancelling or confirming deletion from the score list.
 
 To verify the app manually:
 
