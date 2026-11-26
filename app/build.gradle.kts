@@ -41,12 +41,20 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+val composeBom = configurations.create("composeBom") {
+    isCanBeConsumed = false
+    isCanBeResolved = false
+}
+
+configurations.named("implementation") { extendsFrom(composeBom) }
+configurations.named("androidTestImplementation") { extendsFrom(composeBom) }
+
 dependencies {
+    add(composeBom.name, platform(libs.androidx.compose.bom))
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.scalars)
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
@@ -55,7 +63,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

@@ -56,8 +56,9 @@ fun AppNav(currentContext: Context) {
                 onStart = { navController.navigate("practice/${difficulty.name}") { launchSingleTop = true } },
                 onSettings = { navController.navigate("setting") { launchSingleTop = true } },
                 onProgress = { navController.navigate("progress") { launchSingleTop = true } },
-                onReading = { navController.navigate("reading") { launchSingleTop = true } }
-            )
+            ) {
+                navController.navigate("reading") { launchSingleTop = true }
+            }
         }
         composable(route = "setting") {
             SettingScreen(
@@ -66,8 +67,9 @@ fun AppNav(currentContext: Context) {
                     difficulty = it
                     preferences.edit { putString("difficulty", it.name) }
                 },
-                onBack = { navController.popBackStack() }
-            )
+            ) {
+                navController.popBackStack()
+            }
         }
         composable(route = "practice/{difficulty}") { entry ->
             val difficulty = Difficulty.valueOf(requireNotNull(entry.arguments?.getString("difficulty")))
@@ -87,8 +89,9 @@ fun AppNav(currentContext: Context) {
                 correct = requireNotNull(args.getString("score")).toInt(),
                 progress = koinViewModel(),
                 onHome = { navController.popBackStack("landing", inclusive = false) },
-                onProgress = { navController.navigate("progress") { launchSingleTop = true } }
-            )
+            ) {
+                navController.navigate("progress") { launchSingleTop = true }
+            }
         }
         composable(route = "progress") {
             StatisticsScreen(koinViewModel()) { navController.popBackStack() }
