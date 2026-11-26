@@ -1,35 +1,37 @@
 package com.example.alexeduapp.practice
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.example.alexeduapp.ui.theme.AlexEduAppTheme
-import org.junit.Assert.assertEquals
+import com.example.alexeduapp.MainActivity
 import org.junit.Rule
 import org.junit.Test
 
 class PracticeScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun selectionCanChangeAndSurvivesRestorationBeforeChecking() {
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent {
-            AlexEduAppTheme { PracticeScreen(Difficulty.STARTER) { _, _ -> } }
-        }
+    fun selectionCanChangeAndSurvivesRotationBeforeChecking() {
+        press("Start practice")
         val (left, right) = factors()
         compose.onNodeWithText("Check answer").assertIsNotEnabled()
         chooseWrong(left * right)
         choose(left * right)
-        restoration.emulateSavedInstanceStateRestore()
+        compose.activityRule.scenario.onActivity {
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
         compose.onNodeWithText((left * right).toString()).assertIsSelected()
         compose.onNodeWithText("Correct!").assertDoesNotExist()
         press("Check answer")
@@ -38,10 +40,7 @@ class PracticeScreenTest {
 
     @Test
     fun retryGivesFeedbackAndKeepsTheFirstAttemptScore() {
-        var result: Int? = null
-        compose.setContent {
-            AlexEduAppTheme { PracticeScreen(Difficulty.STARTER) { _, score -> result = score } }
-        }
+        press("Start practice")
         repeat(PracticeRound.QUESTION_COUNT) { index ->
             val (left, right) = factors()
             if (index == 0) {
@@ -55,7 +54,7 @@ class PracticeScreenTest {
             compose.onNodeWithText("Correct!").performScrollTo().assertIsDisplayed()
             press(if (index == PracticeRound.QUESTION_COUNT - 1) "Finish round" else "Next question")
         }
-        compose.runOnIdle { assertEquals(4, result) }
+        compose.onNodeWithText("4 out of 5 correct").assertIsDisplayed()
     }
 
     private fun chooseWrong(correct: Int) {

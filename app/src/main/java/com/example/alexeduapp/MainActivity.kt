@@ -35,25 +35,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.core.content.edit
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.alexeduapp.database.AppDatabase
 import com.example.alexeduapp.practice.Difficulty
 import com.example.alexeduapp.practice.PracticeScreen
-import com.example.alexeduapp.practice.PracticeRepository
-import com.example.alexeduapp.practice.ProgressViewModel
+import com.example.alexeduapp.practice.PracticeViewModel
 import com.example.alexeduapp.practice.RoundResultScreen
 import com.example.alexeduapp.practice.StatisticsScreen
-import com.example.alexeduapp.reading.ReadingRepository
 import com.example.alexeduapp.reading.ReadingScreen
-import com.example.alexeduapp.reading.ReadingViewModel
 import com.example.alexeduapp.ui.LearningTopBar
 import com.example.alexeduapp.ui.theme.AlexEduAppTheme
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,16 +65,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
-    //obtain navController
+fun AppNav(currentContext: Context) {
     val navController = rememberNavController()
-    val progressFactory = remember(currentContext) {
-        viewModelFactory {
-            initializer {
-                ProgressViewModel(PracticeRepository(AppDatabase.getInstance(currentContext).practiceDao()))
-            }
-        }
-    }
     val preferences = remember(currentContext) { currentContext.getSharedPreferences("practice", Context.MODE_PRIVATE) }
     var difficulty by remember(preferences) {
         mutableStateOf(if (preferences.getString("difficulty", null) == Difficulty.CHALLENGE.name) {
@@ -88,22 +76,21 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
         })
     }
     NavHost(navController, startDestination = "landing") {
-        //define the home route(landing)
         composable(route = "landing") { LandingScreen(navController, difficulty) }
-        //define the setting route
         composable(route = "setting") {
             SettingScreen(
                 difficulty = difficulty,
                 onDifficultyChanged = {
                     difficulty = it
-                    preferences.edit().putString("difficulty", it.name).apply()
+                    preferences.edit { putString("difficulty", it.name) }
                 },
                 onBack = { navController.popBackStack() }
             )
         }
         composable(route = "practice/{difficulty}") { entry ->
             val difficulty = Difficulty.valueOf(requireNotNull(entry.arguments?.getString("difficulty")))
-            PracticeScreen(difficulty, onBack = { navController.popBackStack() }) { id, score ->
+            val practice = koinViewModel<PracticeViewModel> { parametersOf(difficulty) }
+            PracticeScreen(practice, onBack = { navController.popBackStack() }) { id, score ->
                 navController.navigate("result/$id/${difficulty.name}/$score") {
                     popUpTo("practice/{difficulty}") { inclusive = true }
                     launchSingleTop = true
@@ -116,19 +103,16 @@ fun AppNav(currentContext: Context, modifier: Modifier = Modifier) {
                 id = requireNotNull(args.getString("id")),
                 difficulty = Difficulty.valueOf(requireNotNull(args.getString("difficulty"))),
                 correct = requireNotNull(args.getString("score")).toInt(),
-                progress = viewModel(factory = progressFactory),
+                progress = koinViewModel(),
                 onHome = { navController.popBackStack("landing", inclusive = false) },
                 onProgress = { navController.navigate("progress") { launchSingleTop = true } }
             )
         }
         composable(route = "progress") {
-            StatisticsScreen(viewModel(factory = progressFactory)) { navController.popBackStack() }
+            StatisticsScreen(koinViewModel()) { navController.popBackStack() }
         }
         composable(route = "reading") {
-            val readingFactory = remember {
-                viewModelFactory { initializer { ReadingViewModel(ReadingRepository()) } }
-            }
-            ReadingScreen(viewModel(factory = readingFactory)) { navController.popBackStack() }
+            ReadingScreen(koinViewModel()) { navController.popBackStack() }
         }
     }
 }
@@ -202,6 +186,6 @@ fun SettingScreen(
 @Composable
 fun AppNavPreview() {
     AlexEduAppTheme {
-        AppNav(android.app.Application())
+        LandingScreen(rememberNavController(), Difficulty.STARTER)
     }
 }

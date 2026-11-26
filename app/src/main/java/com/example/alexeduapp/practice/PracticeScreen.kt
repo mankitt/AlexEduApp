@@ -21,10 +21,6 @@ import androidx.compose.material3.Text
 import com.example.alexeduapp.ui.LearningTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,50 +28,43 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.util.UUID
-import kotlin.random.Random
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PracticeScreen(difficulty: Difficulty, onBack: (() -> Unit)? = null, onFinish: (String, Int) -> Unit) {
-    val roundId = rememberSaveable { UUID.randomUUID().toString() }
-    val seed = rememberSaveable { Random.nextInt() }
-    val questions = remember(difficulty, seed) { PracticeRound.questions(difficulty, seed) }
-    var answers by rememberSaveable { mutableStateOf(intArrayOf()) }
-    var selection by rememberSaveable { mutableStateOf<Int?>(null) }
-    val question = questions[answers.size]
-    var firstAnswer by rememberSaveable { mutableStateOf<Int?>(null) }
-    var checkedAnswer by rememberSaveable { mutableStateOf<Int?>(null) }
-    var retried by rememberSaveable { mutableStateOf(false) }
-    val checked = checkedAnswer
+fun PracticeScreen(
+    model: PracticeViewModel,
+    onBack: () -> Unit,
+    onFinish: (String, Int) -> Unit
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val question = model.questionAt(state.questionIndex)
+    val checked = state.checkedAnswer
 
     Scaffold(topBar = { LearningTopBar("Times Tables", onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("${difficulty.label} · Question ${answers.size + 1} of ${questions.size}")
+            Text("${model.difficulty.label} · Question ${state.questionIndex + 1} of ${PracticeRound.QUESTION_COUNT}")
             Text("${question.left} × ${question.right} = ?", style = MaterialTheme.typography.headlineLarge)
             if (checked == null) {
-                Text(if (retried) "Try once more." else "Select an answer, then check it.")
+                Text(if (state.retried) "Try once more." else "Select an answer, then check it.")
                 question.options.forEach { option ->
                     FilterChip(
-                        selected = selection == option,
-                        onClick = { selection = option },
+                        selected = state.selection == option,
+                        onClick = { model.select(option) },
                         label = { Text(option.toString(), style = MaterialTheme.typography.titleLarge) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     )
                 }
                 Button(
-                    enabled = selection != null,
-                    onClick = {
-                        checkedAnswer = selection
-                        if (firstAnswer == null) firstAnswer = selection
-                    },
+                    enabled = state.selection != null,
+                    onClick = model::checkAnswer,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 ) { Text("Check answer") }
             } else {
-                val canRetry = checked != question.answer && !retried
+                val canRetry = model.canRetry(state)
                 Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (checked == question.answer) "Correct!" else "You chose $checked.")
@@ -89,27 +78,13 @@ fun PracticeScreen(difficulty: Difficulty, onBack: (() -> Unit)? = null, onFinis
                 }
                 if (canRetry) {
                     OutlinedButton(
-                        onClick = {
-                            retried = true
-                            checkedAnswer = null
-                            selection = null
-                        },
+                        onClick = model::retry,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     ) { Text("Try again") }
                 }
-                val last = answers.size == questions.lastIndex
+                val last = state.questionIndex + 1 == PracticeRound.QUESTION_COUNT
                 Button(
-                    onClick = {
-                        val updated = answers + requireNotNull(firstAnswer)
-                        if (last) onFinish(roundId, PracticeRound.score(questions, updated.toList()))
-                        else {
-                            answers = updated
-                            selection = null
-                            firstAnswer = null
-                            checkedAnswer = null
-                            retried = false
-                        }
-                    },
+                    onClick = { model.advance()?.let { onFinish(model.roundId, it) } },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 ) { Text(if (last) "Finish round" else "Next question") }
             }
